@@ -338,11 +338,11 @@
         <!-- Conexión opcional con Google Apps Script -->
         <div class="bg-cream-50 rounded-2xl p-5 border border-cream-300 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="font-serif font-bold text-taupe-deep text-base">Respaldo automático en Google Drive (Opcional)</h3>
-            <span class="text-[10px] font-semibold uppercase tracking-wider bg-cream-200 text-taupe-dark px-2 py-0.5 rounded-full">Avanzado</span>
+            <h3 class="font-serif font-bold text-taupe-deep text-base">Galería compartida en Google Drive</h3>
+            <span class="text-[10px] font-semibold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Todos ven todo</span>
           </div>
           <p class="text-xs text-taupe-soft leading-relaxed">
-            Si deseas que cada foto y mensajito se envíe automáticamente a una carpeta de tu Google Drive en tiempo real, pega aquí la URL de tu <strong>Google Apps Script Web App</strong>:
+            Pega aquí la URL de tu <strong>Google Apps Script Web App</strong> para que cada foto y mensajito se guarde en tu Drive y <strong>todos los invitados vean las publicaciones de los demás</strong>:
           </p>
           <div class="flex gap-2">
             <input type="url" id="driveScriptUrlInput" placeholder="https://script.google.com/macros/s/..."
@@ -353,6 +353,11 @@
             </button>
           </div>
           <div class="pt-1 flex flex-wrap items-center gap-2">
+            <button type="button" onclick="syncFromGoogleDrive(true)"
+              class="text-xs font-semibold text-cream-50 bg-taupe hover:bg-taupe-dark px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+              <i class="fa-solid fa-arrows-rotate"></i>
+              <span>Actualizar galería</span>
+            </button>
             <button type="button" onclick="copyAppsScriptCode()"
               class="text-xs font-semibold text-taupe-dark bg-cream-200 hover:bg-cream-300 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
               <i class="fa-regular fa-copy"></i>
@@ -363,11 +368,11 @@
             </button>
           </div>
           <div id="scriptInstructions" class="hidden bg-cream-100 rounded-xl p-3 text-xs text-taupe-soft space-y-1 border border-cream-200">
-            <p>1. Ve a <strong>script.google.com</strong> y crea un nuevo proyecto.</p>
-            <p>2. Borra el contenido y pega el código que copiaste con el botón de arriba.</p>
+            <p>1. Abre tu hoja de cálculo <strong>Mensajes_Invitados</strong> en Google Drive.</p>
+            <p>2. Ve a <strong>Extensiones &gt; Apps Script</strong>, borra todo y pega el código copiado.</p>
             <p>3. Haz clic en <strong>Implementar &gt; Nueva implementación &gt; Aplicación web</strong>.</p>
-            <p>4. En "Quién tiene acceso", selecciona <strong>Cualquier persona</strong>.</p>
-            <p>5. Copia la URL generada y pégala arriba.</p>
+            <p>4. En "Ejecutar como": <strong>Yo</strong> y en "Quién tiene acceso": <strong>Cualquier persona</strong>.</p>
+            <p>5. Copia la URL que termina en <strong>/exec</strong> y pégala arriba.</p>
           </div>
         </div>
       </section>
@@ -637,9 +642,9 @@
 
     const DEFAULT_STATE = {
       profile: {
-        name: 'Andrea Elizabeth',
-        subtitle: 'XV años · 19 de diciembre de 2026',
-        location: 'Salón La Aduana',
+        name: 'Daniela',
+        subtitle: 'XV años · 20 de marzo de 2027',
+        location: 'Jardín Los Olivos',
         bio: 'Comparte aquí tus fotos y mensajitos de la fiesta 📸✨',
         avatar: DEFAULT_AVATAR,
         cover: DEFAULT_COVER,
@@ -654,7 +659,35 @@
       ],
       posts: [
         {
-          
+          id: 'sample-1',
+          author: 'Mamá y Papá',
+          category: 'ceremonia',
+          message: 'Qué orgullo verte crecer y brillar en este día tan especial. ¡Te amamos infinito, feliz XV años! ✨',
+          image: './assets/ceremonia.jpeg',
+          likes: 5,
+          liked: false,
+          createdAt: new Date(Date.now() - 86400000).toISOString(),
+        },
+        {
+          id: 'sample-2',
+          author: 'Sofía Martínez',
+          category: 'vals',
+          message: '¡El vals estuvo mágico! Nunca voy a olvidar esta noche tan linda juntas.',
+          image: './assets/vals.jpeg',
+          likes: 3,
+          liked: false,
+          createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
+        },
+        {
+          id: 'sample-3',
+          author: 'Tía Claudia',
+          category: 'fiesta',
+          message: 'Que todos tus sueños se cumplan siempre, mi niña hermosa. ¡A celebrar en grande!',
+          image: '',
+          likes: 2,
+          liked: false,
+          createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+        }
       ]
     };
 
@@ -712,6 +745,9 @@
         } catch (e) {}
       }
       renderAll();
+      if (appState.driveScriptUrl) {
+        syncFromGoogleDrive(false);
+      }
     }
 
     async function saveState() {
@@ -1285,6 +1321,35 @@
       appState.driveScriptUrl = document.getElementById('driveScriptUrlInput').value.trim();
       await saveState();
       showToast('URL de Google Apps Script guardada ✓');
+      if (appState.driveScriptUrl) {
+        syncFromGoogleDrive(true);
+      }
+    }
+
+    async function syncFromGoogleDrive(showFeedback = false) {
+      if (!appState.driveScriptUrl) {
+        if (showFeedback) showToast('Primero pega la URL de tu Google Apps Script');
+        return;
+      }
+      if (showFeedback) setSaveIndicator('Sincronizando...');
+      try {
+        const res = await fetch(appState.driveScriptUrl);
+        const data = await res.json();
+        if (Array.isArray(data.posts)) {
+          const remoteIds = new Set(data.posts.map(p => p.id));
+          const localOnly = appState.posts.filter(p => !remoteIds.has(p.id) && p.id.startsWith('sample-'));
+          appState.posts = [...data.posts, ...localOnly];
+          renderStats();
+          renderPhotoGrid();
+          renderMessagesList();
+          await saveState();
+          if (showFeedback) showToast('Galería compartida actualizada ✓');
+        }
+      } catch (err) {
+        console.warn('Error al sincronizar con Drive:', err);
+        if (showFeedback) showToast('No se pudo conectar. Revisa que la URL sea pública.');
+        setSaveIndicator('Guardado localmente');
+      }
     }
 
     async function resetAssetsFromRepo() {
@@ -1301,23 +1366,86 @@
     }
 
     function copyAppsScriptCode() {
-      const code = `function doPost(e) {
+      const code = `const FOLDER_NAME = 'Respaldo XV Años';
+
+function getOrCreateFolder() {
+  var folders = DriveApp.getFoldersByName(FOLDER_NAME);
+  return folders.hasNext() ? folders.next() : DriveApp.createFolder(FOLDER_NAME);
+}
+
+function getSheet() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['id', 'fecha', 'autor', 'categoria', 'mensaje', 'imagen_url']);
+  }
+  return sheet;
+}
+
+function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
-    var folderName = 'Respaldo XV Años';
-    var folders = DriveApp.getFoldersByName(folderName);
-    var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+    var sheet = getSheet();
+    var folder = getOrCreateFolder();
+    var imageUrl = '';
+
     if (data.image && data.image.indexOf('base64,') !== -1) {
       var base64 = data.image.split('base64,')[1];
-      var blob = Utilities.newBlob(Utilities.base64Decode(base64), 'image/jpeg', (data.author || 'Invitado') + '-' + Date.now() + '.jpg');
-      folder.createFile(blob);
+      var blob = Utilities.newBlob(
+        Utilities.base64Decode(base64),
+        'image/jpeg',
+        ((data.author || 'Invitado').replace(/[^a-zA-Z0-9]/g, '_')) + '_' + Date.now() + '.jpg'
+      );
+      var file = folder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      imageUrl = 'https://drive.google.com/uc?export=view&id=' + file.getId();
     }
-    if (data.message) {
-      folder.createFile((data.author || 'Invitado') + '-' + Date.now() + '.txt', data.author + '\\n' + data.message);
-    }
-    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+
+    sheet.appendRow([
+      data.id || ('post-' + Date.now()),
+      data.createdAt || new Date().toISOString(),
+      data.author || 'Invitado',
+      data.category || 'ceremonia',
+      data.message || '',
+      imageUrl
+    ]);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, imageUrl: imageUrl }))
+      .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.toString() })).setMimeType(ContentService.MimeType.JSON);
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  try {
+    var sheet = getSheet();
+    var rows = sheet.getDataRange().getValues();
+    var posts = [];
+    for (var i = 1; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r[0]) continue;
+      posts.push({
+        id: String(r[0]),
+        createdAt: r[1] ? new Date(r[1]).toISOString() : new Date().toISOString(),
+        author: String(r[2] || 'Invitado'),
+        category: String(r[3] || 'ceremonia'),
+        message: String(r[4] || ''),
+        image: String(r[5] || ''),
+        likes: 0,
+        liked: false
+      });
+    }
+    posts.reverse();
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, posts: posts }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.toString(), posts: [] }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
 }`;
       const ta = document.createElement('textarea');
