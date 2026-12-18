@@ -631,21 +631,21 @@
 
     const DEFAULT_STATE = {
       profile: {
-        name: 'Daniela',
-        subtitle: 'XV años · 20 de marzo de 2027',
-        location: 'Jardín Los Olivos',
+        name: 'Andrea Elizabeth',
+        subtitle: 'XV años · 19 de diciembre de 2026',
+        location: 'Salón La Aduana',
         bio: 'Comparte aquí tus fotos y mensajitos de la fiesta 📸✨',
-        avatar: DEFAULT_AVATAR,
-        cover: DEFAULT_COVER,
-      },
-      driveScriptUrl: '',
-      highlights: [
-        { id: 'ceremonia', title: 'Ceremonia', image: makeSvgPlaceholder('#F5EFE6', '#DFCEB8', '⛪', 'CEREMONIA') },
-        { id: 'recepcion', title: 'Recepción', image: makeSvgPlaceholder('#F2E9DD', '#D8C2A8', '✨', 'RECEPCIÓN') },
-        { id: 'vals', title: 'Vals', image: makeSvgPlaceholder('#EFE4D8', '#CFB397', '💃', 'VALS') },
-        { id: 'cena', title: 'Cena', image: makeSvgPlaceholder('#F4ECE2', '#DFC9B1', '🥂', 'CENA') },
-        { id: 'fiesta', title: 'Fiesta', image: makeSvgPlaceholder('#EFE1D8', '#C9A89B', '🎉', 'FIESTA') },
-      ],
+       const initialProfile = {
+  avatar: './assets/perfil.jpg',
+  cover: './assets/portada.jpg',
+  highlights: [
+    { title: 'Ceremonia', image: './assets/ceremonia.jpg' },
+    { title: 'Recepción', image: './assets/recepcion.jpg' },
+    { title: 'Vals', image: './assets/vals.jpg' },
+    { title: 'Cena', image: './assets/cena.jpg' },
+    { title: 'Fiesta', image: './assets/fiesta.jpg' }
+  ]
+};
       posts: [
         {
           id: 'sample-1',
