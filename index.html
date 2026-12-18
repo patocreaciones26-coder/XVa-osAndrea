@@ -642,14 +642,14 @@
 
     const DEFAULT_STATE = {
       profile: {
-        name: 'Daniela',
-        subtitle: 'XV años · 20 de marzo de 2027',
-        location: 'Jardín Los Olivos',
+        name: 'Andrea Elizabeth',
+        subtitle: 'XV años · 19 de diciembre de 2026',
+        location: 'Salón La Aduana',
         bio: 'Comparte aquí tus fotos y mensajitos de la fiesta 📸✨',
         avatar: DEFAULT_AVATAR,
         cover: DEFAULT_COVER,
       },
-      driveScriptUrl: '',
+      driveScriptUrl: 'https://script.google.com/macros/s/AKfycbxOClenFy4EVyAk-QExWYByQUbypF1l4rsa0dW3e6C7z84MUkq1a6iqeMBSWkj_-IcOTQ/exec',
       highlights: [
         { id: 'ceremonia', title: 'Ceremonia', image: './assets/ceremonia.jpeg' },
         { id: 'recepcion', title: 'Recepción', image: './assets/recepcion.jpeg' },
@@ -659,36 +659,7 @@
       ],
       posts: [
         {
-          id: 'sample-1',
-          author: 'Mamá y Papá',
-          category: 'ceremonia',
-          message: 'Qué orgullo verte crecer y brillar en este día tan especial. ¡Te amamos infinito, feliz XV años! ✨',
-          image: './assets/ceremonia.jpeg',
-          likes: 5,
-          liked: false,
-          createdAt: new Date(Date.now() - 86400000).toISOString(),
-        },
-        {
-          id: 'sample-2',
-          author: 'Sofía Martínez',
-          category: 'vals',
-          message: '¡El vals estuvo mágico! Nunca voy a olvidar esta noche tan linda juntas.',
-          image: './assets/vals.jpeg',
-          likes: 3,
-          liked: false,
-          createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
-        },
-        {
-          id: 'sample-3',
-          author: 'Tía Claudia',
-          category: 'fiesta',
-          message: 'Que todos tus sueños se cumplan siempre, mi niña hermosa. ¡A celebrar en grande!',
-          image: '',
-          likes: 2,
-          liked: false,
-          createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-        }
-      ]
+         
     };
 
     /* =========================================================================
@@ -1151,11 +1122,25 @@
       document.getElementById('uploadPlaceholder').classList.add('hidden');
     }
 
-    async function handlePostSubmit(e) {
-      e.preventDefault();
-      const author = document.getElementById('postAuthor').value.trim();
-      const category = document.getElementById('postCategory').value;
-      const message = document.getElementById('postMessage').value.trim();
+    const btn = document.getElementById('btnSubmitPost');
+btn.disabled = true;
+try {
+  if (appState.driveScriptUrl) {
+    showToast('Subiendo a la nube...');
+    const uploaded = await sendToGoogleDriveWebhook(newPost);
+    if (uploaded && uploaded.image) newPost.image = uploaded.image;
+  }
+  renderStats();
+  renderPhotoGrid();
+  renderMessagesList();
+  await saveState();
+  closeModal('uploadModal');
+  showToast('¡Listo! Ya todos la ven ✨');
+} catch (err) {
+  showToast('No se pudo subir. Revisa tu internet.');
+} finally {
+  btn.disabled = false;
+}
 
       if (!tempUploadPhotoData && !message) {
         showToast('Sube una foto o escribe un mensajito');
@@ -1457,18 +1442,18 @@ function doGet(e) {
       showToast('Código de Google Apps Script copiado ✓');
     }
 
-    function sendToGoogleDriveWebhook(post) {
-      try {
-        fetch(appState.driveScriptUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(post)
-        });
-      } catch (err) {
-        console.warn('Webhook error:', err);
-      }
-    }
+    async function sendToGoogleDriveWebhook(post) {
+  const url = appState.driveScriptUrl;
+  if (!url) return null;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(post)
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Error al subir');
+  return data.post;
+}
 
     /* =========================================================================
        9. UTILIDADES DE INTERFAZ
