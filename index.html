@@ -659,7 +659,36 @@
       ],
       posts: [
         {
-          
+          id: 'sample-1',
+          author: 'Mamá y Papá',
+          category: 'ceremonia',
+          message: 'Qué orgullo verte crecer y brillar en este día tan especial. ¡Te amamos infinito, feliz XV años! ✨',
+          image: './assets/ceremonia.jpeg',
+          likes: 5,
+          liked: false,
+          createdAt: new Date(Date.now() - 86400000).toISOString(),
+        },
+        {
+          id: 'sample-2',
+          author: 'Sofía Martínez',
+          category: 'vals',
+          message: '¡El vals estuvo mágico! Nunca voy a olvidar esta noche tan linda juntas.',
+          image: './assets/vals.jpeg',
+          likes: 3,
+          liked: false,
+          createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
+        },
+        {
+          id: 'sample-3',
+          author: 'Tía Claudia',
+          category: 'fiesta',
+          message: 'Que todos tus sueños se cumplan siempre, mi niña hermosa. ¡A celebrar en grande!',
+          image: '',
+          likes: 2,
+          liked: false,
+          createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+        }
+      ]
     };
 
     /* =========================================================================
@@ -721,6 +750,10 @@
       appState.profile.subtitle = DEFAULT_STATE.profile.subtitle;
       appState.profile.location = DEFAULT_STATE.profile.location;
       appState.profile.bio = DEFAULT_STATE.profile.bio;
+      // Forzar siempre la URL oficial de Google Drive para que todos vean lo mismo
+      if (DEFAULT_STATE.driveScriptUrl) {
+        appState.driveScriptUrl = DEFAULT_STATE.driveScriptUrl;
+      }
       renderAll();
       if (appState.driveScriptUrl) {
         syncFromGoogleDrive(false);
