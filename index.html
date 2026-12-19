@@ -737,7 +737,14 @@
           req.onerror = () => reject(req.error);
         });
         if (saved && saved.profile) {
-          appState = saved;
+  appState = saved;
+  // Forzar siempre el nombre, fecha, lugar y bio del código oficial
+  appState.profile.name = DEFAULT_STATE.profile.name;
+  appState.profile.subtitle = DEFAULT_STATE.profile.subtitle;
+  appState.profile.location = DEFAULT_STATE.profile.location;
+  appState.profile.bio = DEFAULT_STATE.profile.bio;
+}
+
         }
       } catch (err) {
         try {
