@@ -335,7 +335,7 @@
           </button>
         </div>
 
-        <!-- Conexión con Google Apps Script -->
+        <!-- Conexión opcional con Google Apps Script -->
         <div class="bg-cream-50 rounded-2xl p-5 border border-cream-300 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="font-serif font-bold text-taupe-deep text-base">Galería compartida en Google Drive</h3>
@@ -372,7 +372,7 @@
             <p>2. Ve a <strong>Extensiones &gt; Apps Script</strong>, borra todo y pega el código copiado.</p>
             <p>3. Haz clic en <strong>Implementar &gt; Nueva implementación &gt; Aplicación web</strong>.</p>
             <p>4. En "Ejecutar como": <strong>Yo</strong> y en "Quién tiene acceso": <strong>Cualquier persona</strong>.</p>
-            <p>5. Copia la URL que termina en <strong>/exec</strong> y pégala en <code>DEFAULT_STATE.driveScriptUrl</code> (o arriba).</p>
+            <p>5. Copia la URL que termina en <strong>/exec</strong> y pégala arriba.</p>
           </div>
         </div>
       </section>
@@ -435,7 +435,7 @@
         </div>
 
         <button type="submit" id="btnSubmitPost"
-          class="w-full bg-taupe hover:bg-taupe-dark text-cream-50 font-semibold py-3 rounded-xl shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+          class="w-full bg-taupe hover:bg-taupe-dark text-cream-50 font-semibold py-3 rounded-xl shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2">
           <i class="fa-solid fa-paper-plane"></i>
           <span>Publicar en el álbum</span>
         </button>
@@ -618,7 +618,7 @@
     const DEFAULT_AVATAR = './assets/perfil.jpeg';
 
     const FALLBACK_SVG_COVER = makeSvgPlaceholder('#EFE5D6', '#DCC8B0', 'Mis XV Años', 'RECUERDOS PARA SIEMPRE');
-    const FALLBACK_SVG_AVATAR = makeSvgPlaceholder('#F3ECE1', '#D6B99B', 'D', 'XV AÑOS');
+    const FALLBACK_SVG_AVATAR = makeSvgPlaceholder('#F3ECE1', '#D6B99B', 'A', 'XV AÑOS');
     const FALLBACK_SVG_HIGHLIGHT = makeSvgPlaceholder('#F5EFE6', '#DFCEB8', '✨', 'DESTACADA');
 
     function handleImgError(img, kind = 'cover') {
@@ -643,14 +643,13 @@
     const DEFAULT_STATE = {
       profile: {
         name: 'Andrea Elizabeth',
-        subtitle: 'XV años · 19 de diciembre del 2026',
+        subtitle: 'XV años · 19 de diciembre de 2026',
         location: 'Salón La Aduana',
         bio: 'Comparte aquí tus fotos y mensajitos de la fiesta 📸✨',
         avatar: DEFAULT_AVATAR,
         cover: DEFAULT_COVER,
       },
-      // 👇 PEGA AQUÍ TU URL DE GOOGLE APPS SCRIPT (termina en /exec)
-      driveScriptUrl: 'https://script.google.com/macros/s/AKfycbxOClenFy4EVyAk-QExWYByQUbypF1l4rsa0dW3e6C7z84MUkq1a6iqeMBSWkj_-IcOTQ/exec',
+      driveScriptUrl: '',
       highlights: [
         { id: 'ceremonia', title: 'Ceremonia', image: './assets/ceremonia.jpeg' },
         { id: 'recepcion', title: 'Recepción', image: './assets/recepcion.jpeg' },
@@ -737,14 +736,7 @@
           req.onerror = () => reject(req.error);
         });
         if (saved && saved.profile) {
-  appState = saved;
-  // Forzar siempre el nombre, fecha, lugar y bio del código oficial
-  appState.profile.name = DEFAULT_STATE.profile.name;
-  appState.profile.subtitle = DEFAULT_STATE.profile.subtitle;
-  appState.profile.location = DEFAULT_STATE.profile.location;
-  appState.profile.bio = DEFAULT_STATE.profile.bio;
-}
-
+          appState = saved;
         }
       } catch (err) {
         try {
@@ -752,12 +744,12 @@
           if (ls) appState = JSON.parse(ls);
         } catch (e) {}
       }
-
-      // Si el dispositivo no tenía URL guardada pero el archivo sí la trae fija, la adopta
-      if (!appState.driveScriptUrl && DEFAULT_STATE.driveScriptUrl) {
-        appState.driveScriptUrl = DEFAULT_STATE.driveScriptUrl;
-      }
-
+      // Forzar siempre el nombre, fecha, lugar y bio del código oficial
+      if (!appState.profile) appState.profile = {};
+      appState.profile.name = DEFAULT_STATE.profile.name;
+      appState.profile.subtitle = DEFAULT_STATE.profile.subtitle;
+      appState.profile.location = DEFAULT_STATE.profile.location;
+      appState.profile.bio = DEFAULT_STATE.profile.bio;
       renderAll();
       if (appState.driveScriptUrl) {
         syncFromGoogleDrive(false);
@@ -775,7 +767,7 @@
           req.onsuccess = () => resolve();
           req.onerror = () => reject(req.error);
         });
-        setSaveIndicator(appState.driveScriptUrl ? 'Sincronizado' : 'Guardado localmente');
+        setSaveIndicator('Guardado localmente');
       } catch (err) {
         try {
           localStorage.setItem('xv_album_backup_state', JSON.stringify(appState));
@@ -840,7 +832,7 @@
     }
 
     function renderProfile() {
-      document.getElementById('profileName').textContent = appState.profile.name || 'Daniela';
+      document.getElementById('profileName').textContent = appState.profile.name || 'Andrea Elizabeth';
       document.getElementById('profileSubtitle').textContent = appState.profile.subtitle || '';
       document.getElementById('profileLocation').textContent = appState.profile.location || '';
       document.getElementById('profileBio').textContent = appState.profile.bio || '';
@@ -1145,7 +1137,7 @@
     }
 
     /* =========================================================================
-       7. PUBLICACIONES (Subir a la nube, ver detalle, like, eliminar)
+       7. PUBLICACIONES (Subir, ver detalle, like, eliminar)
     ========================================================================= */
     function openUploadModal() {
       tempUploadPhotoData = '';
@@ -1187,29 +1179,16 @@
         createdAt: new Date().toISOString()
       };
 
-      const btn = document.getElementById('btnSubmitPost');
-      if (btn) btn.disabled = true;
+      appState.posts.unshift(newPost);
+      renderStats();
+      renderPhotoGrid();
+      renderMessagesList();
+      await saveState();
+      closeModal('uploadModal');
+      showToast('¡Recuerdo publicado con éxito! ✨');
 
-      try {
-        if (appState.driveScriptUrl) {
-          showToast('Subiendo a la nube...');
-          const uploaded = await sendToGoogleDriveWebhook(newPost);
-          if (uploaded && uploaded.image) {
-            newPost.image = uploaded.image;
-          }
-        }
-        appState.posts.unshift(newPost);
-        renderStats();
-        renderPhotoGrid();
-        renderMessagesList();
-        await saveState();
-        closeModal('uploadModal');
-        showToast(appState.driveScriptUrl ? '¡Listo! Ya todos la ven ✨' : '¡Recuerdo publicado en este dispositivo! ✨');
-      } catch (err) {
-        console.warn('Error al subir:', err);
-        showToast('No se pudo subir a la nube. Revisa tu internet.');
-      } finally {
-        if (btn) btn.disabled = false;
+      if (appState.driveScriptUrl) {
+        sendToGoogleDriveWebhook(newPost);
       }
     }
 
@@ -1265,7 +1244,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Respaldo-XV-${(appState.profile.name || 'Daniela').replace(/\s+/g, '-')}.json`;
+      a.download = `Respaldo-XV-${(appState.profile.name || 'Andrea-Elizabeth').replace(/\s+/g, '-')}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Respaldo .json descargado. ¡Súbelo a tu Google Drive!');
@@ -1311,7 +1290,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Mensajes-XV-${(appState.profile.name || 'Daniela').replace(/\s+/g, '-')}.csv`;
+      a.download = `Mensajes-XV-${(appState.profile.name || 'Andrea-Elizabeth').replace(/\s+/g, '-')}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Archivo .csv listo para Google Sheets');
@@ -1338,7 +1317,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Album-Imprimible-XV-${(appState.profile.name || 'Daniela').replace(/\s+/g, '-')}.html`;
+      a.download = `Album-Imprimible-XV-${(appState.profile.name || 'Andrea-Elizabeth').replace(/\s+/g, '-')}.html`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Álbum imprimible descargado ✓');
@@ -1363,9 +1342,9 @@
         const res = await fetch(appState.driveScriptUrl);
         const data = await res.json();
         if (Array.isArray(data.posts)) {
-          if (data.posts.length > 0) {
-            appState.posts = data.posts;
-          }
+          const remoteIds = new Set(data.posts.map(p => p.id));
+          const localOnly = appState.posts.filter(p => !remoteIds.has(p.id) && p.id.startsWith('sample-'));
+          appState.posts = [...data.posts, ...localOnly];
           renderStats();
           renderPhotoGrid();
           renderMessagesList();
@@ -1379,26 +1358,28 @@
       }
     }
 
-    async function sendToGoogleDriveWebhook(post) {
-      const url = appState.driveScriptUrl;
-      if (!url) return null;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(post)
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Error al subir a Drive');
-      return data.post;
-    }
-
     async function resetAssetsFromRepo() {
-      appState.profile.cover = DEFAULT_COVER;
-      appState.profile.avatar = DEFAULT_AVATAR;
-      appState.highlights = JSON.parse(JSON.stringify(DEFAULT_STATE.highlights));
-      renderAll();
-      await saveState();
-      showToast('Fotos restablecidas desde assets/ ✓');
+      try {
+        // Cerrar cualquier modal abierto que pudiera bloquear clics
+        ['uploadModal', 'editProfileModal', 'highlightEditModal', 'storyViewerModal', 'postDetailModal'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+        editHighlightsMode = false;
+        const editBtnText = document.getElementById('btnEditHighlightsText');
+        if (editBtnText) editBtnText.textContent = 'Editar destacadas';
+
+        if (!appState.profile) appState.profile = {};
+        appState.profile.cover = DEFAULT_COVER;
+        appState.profile.avatar = DEFAULT_AVATAR;
+        appState.highlights = JSON.parse(JSON.stringify(DEFAULT_STATE.highlights));
+        renderAll();
+        await saveState();
+        showToast('Fotos restablecidas desde assets/ ✓');
+      } catch (err) {
+        console.error('Error al restablecer assets:', err);
+        showToast('Hubo un detalle al restablecer. Recarga la página.');
+      }
     }
 
     function toggleScriptInstructions() {
@@ -1409,81 +1390,63 @@
       const code = `const FOLDER_NAME = 'Respaldo XV Años';
 
 function getOrCreateFolder() {
-  const folders = DriveApp.getFoldersByName(FOLDER_NAME);
+  var folders = DriveApp.getFoldersByName(FOLDER_NAME);
   return folders.hasNext() ? folders.next() : DriveApp.createFolder(FOLDER_NAME);
 }
 
 function getSheet() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(['id', 'fecha', 'autor', 'categoria', 'mensaje', 'imagen_url', 'likes']);
+    sheet.appendRow(['id', 'fecha', 'autor', 'categoria', 'mensaje', 'imagen_url']);
   }
   return sheet;
 }
 
 function doPost(e) {
   try {
-    const data = JSON.parse(e.postData.contents);
-    const sheet = getSheet();
-    const folder = getOrCreateFolder();
-    let imageUrl = '';
+    var data = JSON.parse(e.postData.contents);
+    var sheet = getSheet();
+    var folder = getOrCreateFolder();
+    var imageUrl = '';
 
     if (data.image && data.image.indexOf('base64,') !== -1) {
-      const base64 = data.image.split('base64,')[1];
-      const safeName = (data.author || 'Invitado').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const blob = Utilities.newBlob(
+      var base64 = data.image.split('base64,')[1];
+      var blob = Utilities.newBlob(
         Utilities.base64Decode(base64),
         'image/jpeg',
-        safeName + '_' + Date.now() + '.jpg'
+        ((data.author || 'Invitado').replace(/[^a-zA-Z0-9]/g, '_')) + '_' + Date.now() + '.jpg'
       );
-      const file = folder.createFile(blob);
+      var file = folder.createFile(blob);
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-      imageUrl = 'https://lh3.googleusercontent.com/d/' + file.getId();
+      imageUrl = 'https://drive.google.com/uc?export=view&id=' + file.getId();
     }
 
-    const id = data.id || ('post-' + Date.now());
-    const createdAt = data.createdAt || new Date().toISOString();
-
     sheet.appendRow([
-      id,
-      createdAt,
+      data.id || ('post-' + Date.now()),
+      data.createdAt || new Date().toISOString(),
       data.author || 'Invitado',
       data.category || 'ceremonia',
       data.message || '',
-      imageUrl,
-      0
+      imageUrl
     ]);
 
     return ContentService
-      .createTextOutput(JSON.stringify({
-        ok: true,
-        post: {
-          id: id,
-          createdAt: createdAt,
-          author: data.author || 'Invitado',
-          category: data.category || 'ceremonia',
-          message: data.message || '',
-          image: imageUrl,
-          likes: 0,
-          liked: false
-        }
-      }))
+      .createTextOutput(JSON.stringify({ ok: true, imageUrl: imageUrl }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
   }
 }
 
-function doGet() {
+function doGet(e) {
   try {
-    const sheet = getSheet();
-    const rows = sheet.getDataRange().getValues();
-    const posts = [];
-
-    for (let i = 1; i < rows.length; i++) {
-      const r = rows[i];
+    var sheet = getSheet();
+    var rows = sheet.getDataRange().getValues();
+    var posts = [];
+    for (var i = 1; i < rows.length; i++) {
+      var r = rows[i];
       if (!r[0]) continue;
       posts.push({
         id: String(r[0]),
@@ -1492,18 +1455,17 @@ function doGet() {
         category: String(r[3] || 'ceremonia'),
         message: String(r[4] || ''),
         image: String(r[5] || ''),
-        likes: Number(r[6] || 0),
+        likes: 0,
         liked: false
       });
     }
-
     posts.reverse();
     return ContentService
       .createTextOutput(JSON.stringify({ ok: true, posts: posts }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: String(err), posts: [] }))
+      .createTextOutput(JSON.stringify({ ok: false, error: err.toString(), posts: [] }))
       .setMimeType(ContentService.MimeType.JSON);
   }
 }`;
@@ -1514,6 +1476,19 @@ function doGet() {
       document.execCommand('copy');
       document.body.removeChild(ta);
       showToast('Código de Google Apps Script copiado ✓');
+    }
+
+    function sendToGoogleDriveWebhook(post) {
+      try {
+        fetch(appState.driveScriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(post)
+        });
+      } catch (err) {
+        console.warn('Webhook error:', err);
+      }
     }
 
     /* =========================================================================
